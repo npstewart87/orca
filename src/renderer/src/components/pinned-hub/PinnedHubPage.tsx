@@ -76,7 +76,7 @@ export default function PinnedHubPage(): React.JSX.Element {
   const closePinnedHubPage = useAppStore((s) => s.closePinnedHubPage)
   const unpinTab = useAppStore((s) => s.unpinTab)
   const setWorktreesPinnedAndReveal = useAppStore((s) => s.setWorktreesPinnedAndReveal)
-  const updateFolderWorkspace = useAppStore((s) => s.updateFolderWorkspace)
+  const getKnownWorktreeById = useAppStore((s) => s.getKnownWorktreeById)
   const activateTab = useAppStore((s) => s.activateTab)
 
   const [layout, setLayoutState] = useState<PinnedHubLayout>(readStoredLayout)
@@ -148,18 +148,15 @@ export default function PinnedHubPage(): React.JSX.Element {
         unpinTab(entry.tab.id)
       }
       if (entry.pinSource === 'workspace' || entry.pinSource === 'both') {
-        if (entry.workspaceKind === 'folder') {
-          void updateFolderWorkspace(
-            entry.workspaceEntityId,
-            { isPinned: false },
-            { executionHostId: entry.owner }
-          )
-        } else {
-          setWorktreesPinnedAndReveal([{ id: entry.workspaceEntityId, hostId: entry.owner }], false)
+        // Same target the sidebar's Unpin passes: the known row (worktree or folder key) with its own hostId.
+        // The chat's session owner is not the workspace's hostId, so passing it matched no row.
+        const workspace = getKnownWorktreeById(entry.worktreeId)
+        if (workspace) {
+          setWorktreesPinnedAndReveal([workspace], false)
         }
       }
     },
-    [setWorktreesPinnedAndReveal, unpinTab, updateFolderWorkspace]
+    [getKnownWorktreeById, setWorktreesPinnedAndReveal, unpinTab]
   )
 
   const handleReturnToWorkspaces = useCallback(() => {
