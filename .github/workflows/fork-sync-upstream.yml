@@ -1,0 +1,63 @@
+# Fork only: merge Stably's latest Orca into the Pinned Chats branch every Monday, then build a release.
+# The merge lands on fork-sync first; pinned-chats only moves after the Windows build succeeds.
+name: Fork - sync upstream
+
+on:
+  schedule:
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: fork-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'npstewart87/orca'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: pinned-chats
+          fetch-depth: 0
+
+      - name: Merge upstream main
+        id: merge
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git remote add upstream https://github.com/stablyai/orca.git
+          git fetch --no-tags upstream main
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "Already up to date with upstream."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! git merge --no-edit upstream/main; then
+            git merge --abort
+            echo "::error::Stably's latest changes conflict with Pinned Chats. Merge upstream/main into pinned-chats by hand."
+            exit 1
+          fi
+          git push --force origin HEAD:refs/heads/fork-sync
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Keep upstream workflows switched off
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow list --all --json path,state \
+            --jq '.[] | select(.state == "active") | select(.path | test("/fork-[^/]+$") | not) | .path' |
+            while read -r path; do
+              gh workflow disable "$(basename "$path")" || true
+            done
+
+      - name: Build and publish the Windows release
+        if: steps.merge.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run fork-release-windows.yml --ref pinned-chats -f ref=fork-sync

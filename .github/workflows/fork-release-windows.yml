@@ -1,0 +1,92 @@
+# Fork only: build the unsigned Windows installer and publish it as this fork's latest release,
+# which every installed copy's updater reads. Toolchain steps mirror release-cut.yml's windows-2022 job.
+name: Fork - Windows release
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch to build (fork-sync after an upstream merge, otherwise pinned-chats)
+        default: pinned-chats
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fork-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'npstewart87/orca'
+    runs-on: windows-2022
+    timeout-minutes: 150
+    env:
+      NODE_OPTIONS: --max-old-space-size=8192
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+
+      - name: Ensure the Rust toolchain for the Windows CLI launcher
+        shell: bash
+        run: |
+          if ! command -v cargo >/dev/null 2>&1; then
+            rustup toolchain install stable --profile minimal
+            rustup default stable
+          fi
+          cargo --version
+
+      - name: Setup pnpm
+        uses: pnpm/setup@v2
+        with:
+          install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            mobile/pnpm-lock.yaml
+
+      # One patch above the newer of Stably's latest release and this fork's, so installs always move forward.
+      - name: Pick the version
+        id: version
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          upstream="$(gh release view -R stablyai/orca --json tagName -q .tagName)"
+          mine="$(gh release view -R "$GITHUB_REPOSITORY" --json tagName -q .tagName 2>/dev/null || echo v0.0.0)"
+          base="$(printf '%s\n%s\n' "${upstream#v}" "${mine#v}" | sort -V | tail -1)"
+          next="$(echo "$base" | awk -F. '{ print $1 "." $2 "." $3 + 1 }')"
+          echo "Building $next (upstream $upstream, fork $mine)"
+          echo "version=$next" >> "$GITHUB_OUTPUT"
+
+      - name: Install dependencies
+        uses: nick-fields/retry@v4
+        with:
+          timeout_minutes: 30
+          max_attempts: 3
+          retry_wait_seconds: 30
+          command: pnpm install --frozen-lockfile
+
+      - name: Install mobile web dependencies
+        run: pnpm -C mobile install --frozen-lockfile
+
+      - name: Build and publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ORCA_LOCAL_BUILD_VERSION: ${{ steps.version.outputs.version }}
+        run: pnpm run build:win --publish always
+
+      - name: Move pinned-chats to the released code
+        if: inputs.ref != 'pinned-chats'
+        shell: bash
+        run: git push origin HEAD:refs/heads/pinned-chats
