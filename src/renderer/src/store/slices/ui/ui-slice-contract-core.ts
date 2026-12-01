@@ -135,6 +135,7 @@ export type NewWorkspaceDraft = {
 export type UiViewHistory =
   | 'terminal'
   | 'settings'
+  | 'pinned-hub'
   | 'tasks'
   | 'activity'
   | 'automations'
@@ -183,6 +184,7 @@ export type UISliceCore = {
   manuallyUnreadTurnsByPaneKey: Record<string, number>
   clearManuallyUnreadTurns: (paneKeys: string[]) => void
   activeView: TopLevelView
+  previousViewBeforePinnedHub: Exclude<UiViewHistory, 'pinned-hub'>
   previousViewBeforeTasks: Exclude<UiViewHistory, 'tasks'>
   previousViewBeforeSettings: Exclude<UiViewHistory, 'settings'>
   previousViewBeforeActivity: Exclude<UiViewHistory, 'activity'>
@@ -251,6 +253,8 @@ export type UISliceCore = {
   closeMobilePage: () => void
   openPluginsPage: () => void
   closePluginsPage: () => void
+  openPinnedHubPage: () => void
+  closePinnedHubPage: () => void
   setNewWorkspaceDraft: (draft: NonNullable<UISliceCore['newWorkspaceDraft']>) => void
   clearNewWorkspaceDraft: () => void
   pendingRevealWorktree: PendingSidebarWorktreeReveal | null

@@ -31901,5 +31901,42 @@
       "turnOff": "Turn off usage",
       "turnOnAction": "Turn on…"
     }
+  },
+  "pinnedHub": {
+    "navLabel": "Pinned Chats",
+    "status": {
+      "needsReply": "Needs reply",
+      "working": "Working"
+    },
+    "unpinWorkspace": "Unpin workspace",
+    "unpinChat": "Unpin chat",
+    "expandChat": "Focus this chat",
+    "openInWorkspace": "Open in workspace",
+    "pageTitle": "Pinned Chats",
+    "close": "Close Pinned Chats",
+    "empty": {
+      "title": "No pinned chats yet",
+      "description": "Pin any workspace in the sidebar or right-click a chat tab and choose Pin Tab to monitor and reply to it here.",
+      "action": "Go to Workspaces"
+    },
+    "filterEmpty": "No pinned chats match this filter.",
+    "showAll": "Show all pinned chats",
+    "filter": {
+      "all": "All",
+      "needsReply": "Needs reply",
+      "working": "Working"
+    },
+    "layout": {
+      "gridShort": "Grid",
+      "columnsShort": "Columns",
+      "focusShort": "Focus"
+    },
+    "filterLabel": "Filter pinned chats",
+    "layoutLabel": "Layout",
+    "workspacesShown": "Workspaces",
+    "chatOnly": "Chat only",
+    "dragToRearrange": "Drag to rearrange",
+    "nextWaitingHint": "Jump to the next chat waiting on you (Ctrl+Shift+U)",
+    "nextWaiting": "Next waiting"
   }
 }

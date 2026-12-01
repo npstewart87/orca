@@ -155,6 +155,19 @@ export function createUiViewActions(set: UISliceSet, get: UISliceGet): Partial<U
       set((state) => ({
         activeView: state.previousViewBeforePlugins
       })),
+    openPinnedHubPage: () => {
+      get().recordViewVisit('pinned-hub')
+      set((state) => ({
+        activeView: 'pinned-hub',
+        previousViewBeforePinnedHub:
+          state.activeView === 'pinned-hub' ? state.previousViewBeforePinnedHub : state.activeView
+      }))
+    },
+    closePinnedHubPage: () =>
+      set((state) => ({
+        activeView: state.previousViewBeforePinnedHub,
+        worktreeNavHistoryIndex: rewindHistoryIndexPastView(state, 'pinned-hub')
+      })),
     setNewWorkspaceDraft: (draft) => set({ newWorkspaceDraft: draft }),
     clearNewWorkspaceDraft: () => set({ newWorkspaceDraft: null })
   }

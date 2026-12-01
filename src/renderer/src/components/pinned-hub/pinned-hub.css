@@ -1,0 +1,145 @@
+/* Pinned Chats hub. Theme tokens only, so Light, Dark and theme plugins all carry through. */
+
+/* Scoped to the hub's own elements: RailPageBody does not forward data attributes. */
+[data-pinned-chat-tile],
+[data-pinned-hub-sortable],
+[data-pinned-hub-segmented] {
+  --pinned-hub-ease: cubic-bezier(0.25, 0.9, 0.3, 1);
+  --pinned-hub-focus: var(--terminal-pane-locate);
+  --pinned-hub-attention: var(--agent-question);
+}
+
+/* Tile halos. On the tile box itself, not a pseudo-element, because paint containment would clip an outer halo. */
+[data-pinned-chat-tile] {
+  transition:
+    box-shadow 220ms var(--pinned-hub-ease),
+    border-color 220ms ease,
+    opacity 160ms ease;
+}
+
+[data-pinned-chat-tile][data-focused='true'] {
+  border-color: var(--pinned-hub-focus);
+  box-shadow:
+    0 0 0 1px var(--pinned-hub-focus),
+    0 0 22px 3px color-mix(in srgb, var(--pinned-hub-focus) 38%, transparent);
+}
+
+[data-pinned-chat-tile][data-attention='true'] {
+  border-color: var(--pinned-hub-attention);
+  animation: pinned-hub-attention-breathe 2.4s ease-in-out infinite;
+}
+
+/* Focused and waiting: the blue focus ring sits inside an amber halo, so both read at once. */
+[data-pinned-chat-tile][data-attention='true'][data-focused='true'] {
+  border-color: var(--pinned-hub-focus);
+  animation-name: pinned-hub-attention-focused-breathe;
+}
+
+@keyframes pinned-hub-attention-breathe {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px var(--pinned-hub-attention),
+      0 0 14px 1px color-mix(in srgb, var(--pinned-hub-attention) 28%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px var(--pinned-hub-attention),
+      0 0 30px 6px color-mix(in srgb, var(--pinned-hub-attention) 55%, transparent);
+  }
+}
+
+@keyframes pinned-hub-attention-focused-breathe {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px var(--pinned-hub-focus),
+      0 0 0 3px var(--pinned-hub-attention),
+      0 0 16px 2px color-mix(in srgb, var(--pinned-hub-attention) 30%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px var(--pinned-hub-focus),
+      0 0 0 3px var(--pinned-hub-attention),
+      0 0 32px 7px color-mix(in srgb, var(--pinned-hub-attention) 55%, transparent);
+  }
+}
+
+/* A tile being dragged lifts above its neighbours. */
+[data-pinned-hub-sortable][data-dragging='true'] {
+  z-index: 20;
+}
+
+[data-pinned-hub-sortable][data-dragging='true'] [data-pinned-chat-tile] {
+  opacity: 0.92;
+  box-shadow:
+    0 0 0 1px var(--pinned-hub-focus),
+    0 18px 48px -12px color-mix(in srgb, var(--foreground) 35%, transparent);
+}
+
+/* Toolbar: segmented controls with a sliding pill. Motion values follow affectUI's Segmented Control (MIT). */
+[data-pinned-hub-pill] {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  pointer-events: none;
+}
+
+[data-pinned-hub-segmented][data-ready] [data-pinned-hub-pill] {
+  transition:
+    left 200ms var(--pinned-hub-ease),
+    width 200ms var(--pinned-hub-ease);
+}
+
+/* Live dot: a soft expanding pulse, timing from affectUI's Badge (MIT). */
+[data-pinned-hub-live-dot] {
+  position: relative;
+}
+
+[data-pinned-hub-live-dot]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: pinned-hub-live-pulse 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes pinned-hub-live-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.5;
+  }
+  70%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+[data-animation-offscreen] [data-pinned-chat-tile],
+[data-animation-offscreen] [data-pinned-hub-live-dot]::after {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-pinned-chat-tile][data-attention='true'] {
+    animation: none;
+    box-shadow:
+      0 0 0 2px var(--pinned-hub-attention),
+      0 0 26px 5px color-mix(in srgb, var(--pinned-hub-attention) 45%, transparent);
+  }
+  [data-pinned-chat-tile][data-attention='true'][data-focused='true'] {
+    box-shadow:
+      0 0 0 1px var(--pinned-hub-focus),
+      0 0 0 3px var(--pinned-hub-attention),
+      0 0 26px 5px color-mix(in srgb, var(--pinned-hub-attention) 45%, transparent);
+  }
+  [data-pinned-hub-live-dot]::after {
+    animation: none;
+  }
+  [data-pinned-chat-tile],
+  [data-pinned-hub-segmented][data-ready] [data-pinned-hub-pill] {
+    transition: none;
+  }
+}

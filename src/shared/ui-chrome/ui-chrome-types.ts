@@ -127,6 +127,7 @@ export type ManualRepoOrderEntry = {
 export type TopLevelView =
   | 'terminal'
   | 'settings'
+  | 'pinned-hub'
   | 'tasks'
   | 'activity'
   | 'automations'

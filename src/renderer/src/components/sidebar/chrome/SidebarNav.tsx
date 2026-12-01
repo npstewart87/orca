@@ -1,5 +1,5 @@
 import React from 'react'
-import { BookOpen, CalendarClock, EyeOff, Files, Search, Smartphone } from 'lucide-react'
+import { BookOpen, CalendarClock, EyeOff, Files, Pin, Search, Smartphone } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAppStore } from '@/store/index'
 import { cn } from '@/lib/class-names'
@@ -22,6 +22,12 @@ export function shouldShowMobileButton(
 ): boolean {
   // Default-off: existing profiles without a choice were migrated to an explicit true on load.
   return settings?.showMobileButton === true
+}
+
+export function shouldShowPinnedHubButton(
+  settings: Partial<Pick<GlobalSettings, 'showPinnedHubButton'>> | null | undefined
+): boolean {
+  return settings?.showPinnedHubButton !== false
 }
 
 export function shouldShowAutomationsButton(
@@ -65,6 +71,7 @@ const SidebarNav = React.memo(function SidebarNav() {
   // Subscribe across this memo boundary; translate still handles pseudo-localization.
   useTranslation()
   const worktreePaletteShortcutCombos = useShortcutKeyComboDetails('worktree.palette')
+  const openPinnedHubPage = useAppStore((s) => s.openPinnedHubPage)
   const openAutomationsPage = useAppStore((s) => s.openAutomationsPage)
   const openMobilePage = useAppStore((s) => s.openMobilePage)
   const openArtifactsPage = useAppStore((s) => s.openArtifactsPage)
@@ -72,11 +79,13 @@ const SidebarNav = React.memo(function SidebarNav() {
   const openModal = useAppStore((s) => s.openModal)
   const updateSettings = useAppStore((s) => s.updateSettings)
   const activeView = useAppStore((s) => s.activeView)
+  const showPinnedHubButton = useAppStore((s) => shouldShowPinnedHubButton(s.settings))
   const showAgentDashboardButton = useAppStore((s) => shouldShowAgentDashboardButton(s.settings))
   const showAutomationsButton = useAppStore((s) => shouldShowAutomationsButton(s.settings))
   const showMobileButton = useAppStore((s) => shouldShowMobileButton(s.settings))
   const showArtifactsButton = useAppStore((s) => shouldShowArtifactsButton(s.settings))
   const showSkillsButton = useAppStore((s) => shouldShowSkillsButton(s.settings))
+  const pinnedHubActive = activeView === 'pinned-hub'
   const automationsActive = activeView === 'automations'
   // With the experimental rail on, Tasks, Automations, Artifacts, Skills and Orca Mobile live on the rail instead.
   const appRailVisible = useAppStore(selectAppRailVisible)
@@ -85,6 +94,9 @@ const SidebarNav = React.memo(function SidebarNav() {
   const skillsActive = activeView === 'skills'
   // The badge's paired-device lookup runs only while the list shows the Mobile row.
   const mobileOnboardingBadge = useMobileSidebarOnboardingBadge(showMobileButton && !appRailVisible)
+  const hidePinnedHubButton = React.useCallback(() => {
+    void updateSettings({ showPinnedHubButton: false })
+  }, [updateSettings])
   const hideAutomationsButton = React.useCallback(() => {
     void updateSettings({ showAutomationsButton: false })
   }, [updateSettings])
@@ -137,6 +149,33 @@ const SidebarNav = React.memo(function SidebarNav() {
         </span>
       </button>
       <SetupGuideSidebarEntry />
+      {showPinnedHubButton && !appRailVisible ? (
+        <ContextMenu>
+          <ContextMenuTrigger asChild>
+            <button
+              type="button"
+              onClick={openPinnedHubPage}
+              aria-current={pinnedHubActive ? 'page' : undefined}
+              className={cn(
+                'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] font-medium tracking-tight transition-colors',
+                pinnedHubActive
+                  ? 'bg-worktree-sidebar-accent text-worktree-sidebar-accent-foreground'
+                  : 'text-worktree-sidebar-foreground/60 hover:bg-worktree-sidebar-foreground/8'
+              )}
+            >
+              <Pin
+                className={cn(
+                  'size-4 shrink-0',
+                  !pinnedHubActive && SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME
+                )}
+                strokeWidth={pinnedHubActive ? 2.25 : 1.75}
+              />
+              <span className="flex-1">{t('pinnedHub.navLabel', 'Pinned Chats')}</span>
+            </button>
+          </ContextMenuTrigger>
+          <HideSidebarMenu onHide={hidePinnedHubButton} />
+        </ContextMenu>
+      ) : null}
       {appRailVisible ? null : (
         <React.Suspense fallback={null}>
           <LazySidebarTaskNavButton />

@@ -8,6 +8,7 @@ type ActiveView = AppState['activeView']
 
 const RIGHT_SIDEBAR_SUPPRESSED_VIEWS = new Set<ActiveView>([
   'settings',
+  'pinned-hub',
   'tasks',
   'activity',
   'automations',
