@@ -79,12 +79,27 @@ jobs:
       - name: Install mobile web dependencies
         run: pnpm -C mobile install --frozen-lockfile
 
-      - name: Build and publish
+      - name: Build the installer
+        shell: bash
+        env:
+          ORCA_LOCAL_BUILD_VERSION: ${{ steps.version.outputs.version }}
+        run: pnpm run build:win --publish never
+
+      # One release call with every asset: electron-builder's parallel uploads race to create the release.
+      - name: Publish the release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          ORCA_LOCAL_BUILD_VERSION: ${{ steps.version.outputs.version }}
-        run: pnpm run build:win --publish always
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          grep -q "^version: $VERSION$" dist/latest.yml
+          gh release create "v$VERSION" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$(git rev-parse HEAD)" \
+            --title "Orca $VERSION with Pinned Chats" \
+            --notes "Unofficial build of stablyai/orca with Pinned Chats. Windows only and unsigned; installed copies update from this fork's releases." \
+            dist/orca-windows-setup.exe dist/orca-windows-setup.exe.blockmap dist/latest.yml
 
       - name: Move pinned-chats to the released code
         if: inputs.ref != 'pinned-chats'
